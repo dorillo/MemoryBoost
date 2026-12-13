@@ -27,6 +27,11 @@ def migrate():
             ).fetchone():
                 conn.execute(path.read_text())
                 conn.execute("INSERT INTO migrations(name) VALUES(%s)", (path.name,))
+                if path.name == "002_catalog.sql":
+                    from .awards import badges
+
+                    for row in conn.execute("SELECT id FROM users").fetchall():
+                        badges(conn, row["id"], update=True)
                 print("Применена миграция", path.name)
 
 

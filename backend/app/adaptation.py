@@ -9,7 +9,7 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 class Session(BaseModel):
     id: UUID
     owner: int
-    code: Literal["memory", "math", "logic"]
+    code: Literal["memory", "math", "logic", "sequence", "schulte", "odd", "locations", "color"]
     level: int = Field(ge=1, le=10)
     started: AwareDatetime
     finished: AwareDatetime
@@ -21,17 +21,31 @@ class Session(BaseModel):
     def consistent(self):
         if self.finished < self.started or self.errors > self.attempts:
             raise ValueError()
-        if self.code == "memory":
-            if self.attempts - self.errors != self.level + 2:
+        # При поиске ошибка требует повторной попытки. В тестах число ответов фиксировано.
+        size = self.level + 2
+        required = {
+            "memory": size,
+            "schulte": [6, 9, 12, 16, 20, 24, 25, 30, 35, 36][self.level - 1],
+            "locations": 3 * size,
+        }
+        if self.code in required:
+            if self.attempts - self.errors != required[self.code]:
                 raise ValueError()
-        elif self.attempts != 5:
+        elif self.attempts != {"sequence": 3 * (size + 1), "color": self.level + 5}.get(
+            self.code, 5
+        ):
             raise ValueError()
         return self
 
 
 def target(code, level):
-    # Время на пару, на полную цепочку или на чтение и решение одной истории.
+    # Бюджет на один ответ в миллисекундах, без показа образца и разбора.
     return {
+        "sequence": 1400 + 80 * level,
+        "locations": 1700 + 110 * level,
+        "schulte": 1250 + 170 * level,
+        "odd": 5000 + 850 * level,
+        "color": 2100 + 130 * level,
         "memory": 4500 + 350 * level,
         "math": 6000 + 1800 * level,
         "logic": 20000 + 5000 * level,

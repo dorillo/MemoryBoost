@@ -7,7 +7,9 @@ def row(level, errors=0, seconds=1):
     return dict(level=level, attempts=5, errors=errors, elapsed=seconds * 5000)
 
 
-@pytest.mark.parametrize("code", ["logic", "memory", "math"])
+@pytest.mark.parametrize(
+    "code", ["logic", "memory", "math", "sequence", "locations", "schulte", "odd", "color"]
+)
 @pytest.mark.parametrize("level", range(1, 11))
 def test_bounds(code, level):
     assert next_level(code, level, []) == level

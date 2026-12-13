@@ -46,7 +46,7 @@ def test_account(accounts):
     assert a.post("register", json=data).status_code == 409
     assert a.get("admin").status_code == 403
     assert a.post("logout").is_success
-    assert a.get("state").json()["user"] is None
+    assert a.get("state").status_code == 401
     assert a.post("login", json={**data, "password": uuid.uuid4().hex}).status_code == 401
     assert a.post("login", json=data).is_success
     assert a.put(
@@ -79,7 +79,7 @@ def test_sessions(accounts):
     state = a.get("state").json()
     assert len(state["history"]) == 1 and state["history"][0]["reaction"] == 2000
     assert sum(bool(r["awarded"]) for r in state["badges"]) == 2
-    assert [g["level"] for g in state["games"]] == [1, 2, 1]
+    assert [g["level"] for g in state["games"]] == [1, 2] + [1] * 6
     assert b.get("state").json()["history"] == []
     assert b.delete("sessions/" + data["id"]).status_code == 404
     second = {
@@ -134,3 +134,119 @@ def test_parallel_retry(accounts):
         )
     assert results.count(True) == 1
     assert len(a.get("state").json()["history"]) == 1
+
+
+def test_deletion(accounts):
+    a, uid, data = accounts()
+    other = httpx.Client(
+        base_url=a.base_url, headers={"Origin": os.environ["ORIGIN"], "X-MemoryBoost": "1"}
+    )
+    assert other.post("login", json=data).is_success
+    assert a.post("reports", json={"body": "Проверка удаления"}).is_success
+    now = datetime.now(timezone.utc).isoformat()
+    row = dict(
+        id=str(uuid.uuid4()),
+        owner=uid,
+        code="math",
+        level=1,
+        started=now,
+        finished=now,
+        attempts=5,
+        errors=0,
+        elapsed=10000,
+    )
+    assert a.post("sessions", json=row).is_success
+    old = data["password"]
+    new = uuid.uuid4().hex
+    assert a.put("password", json=dict(password=new, new_password=old)).status_code == 403
+    assert a.put("password", json=dict(password=old, new_password=new)).is_success
+    assert a.post("login", json=data).status_code == 401
+    assert a.post("login", json={**data, "password": new}).is_success
+
+    def remove(password, confirm):
+        return a.request("DELETE", "account", json=dict(password=password, confirm=confirm))
+
+    assert remove(old, True).status_code == 403
+    assert remove(new, False).status_code == 422
+    assert remove(new, True).is_success
+    assert other.post("sessions", json=row).status_code == 401
+    assert a.get("bootstrap").json()["user"] is None
+    assert a.post("login", json={**data, "password": new}).status_code == 401
+    with connect() as db:
+        for table in (
+            "users",
+            "logins",
+            "game_sessions",
+            "user_game_progress",
+            "reports",
+            "user_achievements",
+        ):
+            column = "id" if table == "users" else "user_id"
+            assert not db.execute(f"SELECT 1 FROM {table} WHERE {column}=%s", (uid,)).fetchone()
+    replacement = a.post("register", json=data).json()["id"]
+    try:
+        assert replacement != uid and a.post("sessions", json=row).status_code == 403
+    finally:
+        with connect() as db:
+            db.execute("DELETE FROM users WHERE id=%s", (replacement,))
+
+
+def test_awards_and_levels(accounts):
+    a, uid, _ = accounts()
+    initial = a.get("state").json()
+    assert len(initial["games"]) == 8 and len(initial["badges"]) == 34
+    assert all(not b["awarded"] and b["current"] == 0 for b in initial["badges"])
+    start = datetime.now(timezone.utc) - timedelta(days=101)
+    games = [g["code"] for g in initial["games"]]
+    for i in range(100):
+        code = games[i % 8]
+        level = min(10, i // 8 + 1)
+        n = {
+            "memory": level + 2,
+            "sequence": 3 * (level + 3),
+            "locations": 3 * (level + 2),
+            "color": level + 5,
+            "schulte": [6, 9, 12, 16, 20, 24, 25, 30, 35, 36][level - 1],
+        }.get(code, 5)
+        t = (start + timedelta(days=i)).isoformat()
+        row = dict(
+            id=str(uuid.uuid4()),
+            owner=uid,
+            code=code,
+            level=level,
+            started=t,
+            finished=t,
+            attempts=n,
+            errors=0,
+            elapsed=n * 1000,
+        )
+        if i < 8:
+            assert a.post("sessions", json={**row, "attempts": n + 1}).status_code == 422
+        assert a.post("sessions", json=row).json()["created"]
+        if i in (0, 7, 23, 48, 98):
+            info = a.get("state").json()
+            if i == 0:
+                assert info["recommend"] != code
+            status = {b["code"]: b for b in info["badges"]}
+            assert status["hundred"]["current"] == i + 1 and not status["hundred"]["awarded"]
+            assert bool(status["rounds"]["awarded"]) == (i >= 23)
+    # Для ста правильных цепочек нужны 20 математических тренировок.
+    for j in range(8):
+        t = (start + timedelta(days=100, seconds=j)).isoformat()
+        assert a.post(
+            "sessions",
+            json={
+                **row,
+                "id": str(uuid.uuid4()),
+                "started": t,
+                "finished": t,
+                "code": "math",
+                "attempts": 5,
+                "elapsed": 5000,
+            },
+        ).is_success
+    final = a.get("state").json()
+    assert all(g["level"] == 10 for g in final["games"])
+    assert [
+        b["code"] for b in final["badges"] if not b["awarded"] or b["current"] != b["target"]
+    ] == []

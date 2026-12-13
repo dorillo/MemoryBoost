@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from .adaptation import Session, next_level, score
 from .auth import Connection, User, optional
+from .awards import badges
 
 router = APIRouter()
 HISTORY = """SELECT s.id,g.code,g.title,started_at AS started,finished_at AS finished,
@@ -13,43 +14,26 @@ HISTORY = """SELECT s.id,g.code,g.title,started_at AS started,finished_at AS fin
     WHERE user_id=%s ORDER BY started_at DESC, s.id DESC"""
 
 
-def awards(conn, uid):
-    stats = conn.execute(
-        """SELECT count(*) AS total,count(*) FILTER (WHERE errors_count=0) AS perfect,
-     count(DISTINCT game_id) AS variety,coalesce(max(difficulty_level),0) AS level,
-     count(DISTINCT (started_at AT TIME ZONE 'Europe/Moscow')::date) AS days
-     FROM game_sessions WHERE user_id=%s""",
-        (uid,),
-    ).fetchone()
-    for item in conn.execute("SELECT id,condition FROM achievements").fetchall():
-        if all(stats[key] >= value for key, value in item["condition"].items()):
-            conn.execute(
-                "INSERT INTO user_achievements(user_id,achievement_id) VALUES(%s,%s) ON CONFLICT DO NOTHING",
-                (uid, item["id"]),
-            )
-        else:
-            conn.execute(
-                "DELETE FROM user_achievements WHERE user_id=%s AND achievement_id=%s",
-                (uid, item["id"]),
-            )
+@router.get("/bootstrap")
+def bootstrap(conn: Connection, user: Annotated[dict | None, Depends(optional)]):
+    if user:
+        return state(conn, user)
+    games = conn.execute(
+        "SELECT code,title,description,category FROM games WHERE is_active ORDER BY id"
+    ).fetchall()
+    return dict(user=None, games=games, history=[], badges=[])
 
 
 @router.get("/state")
-def state(conn: Connection, user: Annotated[dict | None, Depends(optional)]):
-    uid = user["id"] if user else None
+def state(conn: Connection, user: User):
+    uid = user["id"]
     games = conn.execute(
-        """SELECT code,title,description,coalesce(current_difficulty,base_difficulty) AS level
+        """SELECT code,title,description,category,coalesce(current_difficulty,base_difficulty) AS level
        FROM games g LEFT JOIN user_game_progress p ON p.game_id=g.id AND p.user_id=%s
        WHERE is_active ORDER BY g.id""",
         (uid,),
     ).fetchall()
-    history = conn.execute(HISTORY, (uid,)).fetchall() if user else []
-    badges = conn.execute(
-        """SELECT a.code,a.title,a.description,u.awarded_at AS awarded
-       FROM achievements a LEFT JOIN user_achievements u ON u.achievement_id=a.id AND user_id=%s
-       ORDER BY a.id""",
-        (uid,),
-    ).fetchall()
+    history = conn.execute(HISTORY, (uid,)).fetchall()
 
     # Сначала непройденные игры, затем наименее регулярные и наиболее трудные.
     def priority(game):
@@ -57,7 +41,9 @@ def state(conn: Connection, user: Annotated[dict | None, Depends(optional)]):
         return len(rows) - sum(s["errors"] / s["attempts"] for s in rows) * 0.75
 
     pick = min(games, key=priority)["code"] if games else None
-    return dict(user=user, games=games, history=history, badges=badges, recommend=pick)
+    return dict(
+        user=user, games=games, history=history, badges=badges(conn, uid), recommend=pick
+    )
 
 
 def refresh(conn, uid, game):
@@ -82,7 +68,7 @@ def refresh(conn, uid, game):
           last_session_at=excluded.last_session_at""",
             (uid, game, level, rows[0]["started_at"]),
         )
-    awards(conn, uid)
+    badges(conn, uid, update=True)
 
 
 @router.post("/sessions")
@@ -90,7 +76,8 @@ def save(data: Session, conn: Connection, user: User):
     uid = user["id"]
     if data.owner != uid:
         raise HTTPException(403, "Результат принадлежит другому пользователю.")
-    conn.execute("SELECT id FROM users WHERE id=%s FOR UPDATE", (uid,))
+    if not conn.execute("SELECT id FROM users WHERE id=%s FOR UPDATE", (uid,)).fetchone():
+        raise HTTPException(401, "Войдите в аккаунт.")
     game = conn.execute(
         "SELECT id,base_difficulty,is_active FROM games WHERE code=%s", (data.code,)
     ).fetchone()
@@ -133,7 +120,8 @@ def save(data: Session, conn: Connection, user: User):
 @router.delete("/sessions/{key}")
 def remove(key: UUID, conn: Connection, user: User):
     uid = user["id"]
-    conn.execute("SELECT id FROM users WHERE id=%s FOR UPDATE", (uid,))
+    if not conn.execute("SELECT id FROM users WHERE id=%s FOR UPDATE", (uid,)).fetchone():
+        raise HTTPException(401, "Войдите в аккаунт.")
     row = conn.execute(
         "DELETE FROM game_sessions WHERE user_id=%s AND id=%s RETURNING game_id", (uid, key)
     ).fetchone()

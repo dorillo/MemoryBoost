@@ -136,3 +136,51 @@ def update(data: Profile, conn: Connection, user: User):
         (data.name, Jsonb(data.model_dump(exclude={"name"})), user["id"]),
     )
     return {"ok": True}
+
+
+class Confirmation(BaseModel):
+    password: str = Field(min_length=8, max_length=128)
+
+
+class PasswordChange(Confirmation):
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class Removal(Confirmation):
+    confirm: Literal[True]
+
+
+def verify_owner(conn, uid, password):
+    row = conn.execute(
+        "SELECT password_hash FROM users WHERE id=%s FOR UPDATE", (uid,)
+    ).fetchone()
+    if not row:
+        raise HTTPException(401, "Войдите в аккаунт.")
+    with slots:
+        try:
+            hasher.verify(row["password_hash"], password)
+        except VerifyMismatchError:
+            raise HTTPException(403, "Неверный пароль.") from None
+
+
+@router.put("/password")
+def change_password(data: PasswordChange, conn: Connection, user: User):
+    verify_owner(conn, user["id"], data.password)
+    if (
+        data.password == data.new_password
+        or not data.new_password.strip()
+        or "\x00" in data.new_password
+    ):
+        raise HTTPException(422, "Придумайте другой пароль.")
+    with slots:
+        hashed = hasher.hash(data.new_password)
+    conn.execute("UPDATE users SET password_hash=%s WHERE id=%s", (hashed, user["id"]))
+    return {"ok": True}
+
+
+@router.delete("/account")
+def delete_account(data: Removal, conn: Connection, user: User, response: Response):
+    verify_owner(conn, user["id"], data.password)
+    conn.execute("DELETE FROM users WHERE id=%s", (user["id"],))
+    response.delete_cookie(cookie, secure=secure, httponly=True, samesite="lax")
+    return {"ok": True}
