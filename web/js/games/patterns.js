@@ -169,7 +169,7 @@ export function oddTasks(level) {
         items,
         answer,
         type,
-        why: `Остальные слова обозначают ${kind}.`,
+        why: `Остальные слова относятся к группе «${kind}».`,
         pool,
       };
     }

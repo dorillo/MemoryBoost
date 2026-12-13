@@ -1,16 +1,3 @@
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --paper: #132c27;
-  --surface: #203c36;
-  --ink: #f4faf5;
-  --muted: #bad2ca;
-  --line: #49675f;
-  --accent: #8fe5c8;
-  --hover: #b1f7de;
-  --on: #103d32;
-  --soft: #21493e;
-  --danger: #ffaca7;
-}
 .narrow {
   max-width: 520px;
   margin: 12px auto;
@@ -202,18 +189,175 @@ figcaption {
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] {
-    color-scheme: dark;
-    --paper: #132c27;
-    --surface: #203c36;
-    --ink: #f4faf5;
-    --muted: #bad2ca;
-    --line: #49675f;
-    --accent: #8fe5c8;
-    --hover: #b1f7de;
-    --on: #103d32;
-    --soft: #21493e;
-    --danger: #ffaca7;
+.auth form {
+  margin-bottom: 12px;
+  gap: 16px;
+}
+.auth > a,
+.destructive,
+#logout {
+  width: 100%;
+}
+.auth {
+  max-width: 460px;
+}
+.auth small {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.35;
+}
+.danger {
+  color: var(--danger);
+}
+.destructive {
+  background: var(--critical);
+  color: var(--white);
+  padding: 14px 24px;
+  border-radius: 10px;
+  font-weight: 590;
+}
+.destructive:hover {
+  background: #841425;
+}
+summary:hover,
+.menu a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+summary {
+  line-height: 1.4;
+  padding-block: 12px;
+  min-height: 48px;
+}
+details {
+  padding-block: 10px;
+}
+details p {
+  margin-block: 12px;
+}
+.award-filters,
+.calendar .row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.award-filters .filters,
+.award-filters select {
+  margin: 0;
+}
+.awards {
+  margin-top: 0;
+}
+.awards article > div {
+  flex: 1;
+}
+.awards .medal {
+  width: 88px;
+  height: 99px;
+}
+.locked .medal {
+  filter: grayscale(0.7);
+  opacity: 0.76;
+}
+.awards .row .row {
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.awards p {
+  margin: 4px 0;
+}
+progress {
+  width: 100px;
+  height: 12px;
+  accent-color: var(--accent);
+}
+.calendar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 6%;
+  margin: 24px 0;
+}
+.calendar .heading {
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.calendar h3:first-letter {
+  text-transform: uppercase;
+}
+.calendar p {
+  margin-top: 12px;
+}
+.calendar .row {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  gap: 4px;
+}
+.dates span {
+  font-size: 16px;
+  color: var(--muted);
+}
+.dates button {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  border-radius: 8px;
+  height: 54px;
+  font-variant-numeric: tabular-nums;
+}
+.dates button:has(small) {
+  background: var(--selection);
+  font-weight: 650;
+}
+.dates small {
+  font-size: 14px;
+  line-height: 1.1;
+  color: inherit;
+}
+.dates button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.calendar button:enabled:hover {
+  outline: 2px solid currentColor;
+}
+@media (max-width: 800px) {
+  .calendar {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+@media (max-width: 960px) {
+  .awards {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 540px) {
+  .dates {
+    gap: 2px;
+  }
+  .awards .medal {
+    width: 64px;
+    height: 78px;
+  }
+  .awards article {
+    gap: 12px;
+  }
+  .awards h3 {
+    font-size: 20px;
+  }
+  .awards p {
+    font-size: 17px;
+  }
+  .summary .row a {
+    width: 100%;
   }
 }

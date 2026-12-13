@@ -1,18 +1,23 @@
 import { main, nav, toast, esc } from "./ui.js";
-import { home, catalog } from "./home.js";
+import { home, catalog, welcome } from "./home.js";
 import { prepare } from "./play.js";
 import { refresh, save, state } from "./store.js";
 import { auth, profile, settings, help, admin } from "./account.js";
-import { stats, summary, awards } from "./progress.js";
+import { awards } from "./awards.js";
+import { stats, summary } from "./progress.js";
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker
     .register("/sw.js", { updateViaCache: "none" })
     .then((registration) => {
-      const inform = () =>
+      const inform = () => {
+        if (sessionStorage.getItem("update-notice")) return;
+        sessionStorage.setItem("update-notice", "1");
         toast(
-          "Обновление готово. Закройте вкладки приложения и откройте его снова.",
+          "Обновление готово. Закройте все вкладки MemoryBoost и откройте приложение снова.",
         );
+      };
+      if (!registration.waiting) sessionStorage.removeItem("update-notice");
       if (registration.waiting) inform();
       registration.addEventListener("updatefound", () => {
         const installing = registration.installing;
@@ -32,7 +37,6 @@ if ("serviceWorker" in navigator) {
     );
 }
 let screen,
-  guestResult,
   currentResult,
   requested,
   playing = false;
@@ -41,38 +45,34 @@ function go(path) {
   render();
 }
 function failure(err) {
-  main.innerHTML = `<h1>Не удалось загрузить страницу</h1><p>${esc(err.message)}</p><button class="text">Попробовать ещё раз</button>`;
+  main.innerHTML = `<h1>Не удалось загрузить страницу</h1><p>${esc(err.message)}</p><button class="secondary">Попробовать ещё раз</button>`;
   main.querySelector("button").onclick = () => location.reload();
 }
 async function completed(game, result, owner, signal) {
   playing = false;
-  if (owner) {
-    main.innerHTML = '<p role="status">Сохраняем результат…</p>';
-    try {
-      await save({ ...result, owner });
-    } catch (err) {
-      if (!signal.aborted) {
-        failure(err);
-        main.querySelector("button").onclick = () =>
-          completed(game, result, owner, signal);
-      }
+  main.innerHTML = '<p role="status">Сохраняем результат…</p>';
+  try {
+    await save({ ...result, owner });
+  } catch (err) {
+    if (!signal.aborted) {
+      failure(err);
+      main.querySelector("button").onclick = () =>
+        completed(game, result, owner, signal);
+    }
+    return;
+  }
+  if (!signal.aborted) {
+    if (state.user?.id !== owner) {
+      go("/");
       return;
     }
-  } else guestResult = { game, result };
-  if (!signal.aborted) {
-    if (owner) currentResult = { game, result };
-    summary(game, result, !owner);
+    currentResult = { game, result };
+    summary(game, result);
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
   }
 }
 async function signedIn() {
-  if (guestResult) {
-    const { game, result } = guestResult;
-    guestResult = null;
-    await save({ ...result, owner: state.user.id });
-    toast("Тренировка сохранена");
-  }
   go(requested || "/");
   requested = null;
 }
@@ -87,7 +87,7 @@ function remind() {
   const key = "remind:" + user.id;
   if (localStorage.getItem(key) !== today) {
     localStorage.setItem(key, today);
-    toast("Сегодня вы ещё не занимались. Выберите игру для тренировки.");
+    toast("Сегодня вы ещё не занимались.");
   }
 }
 async function render() {
@@ -95,9 +95,31 @@ async function render() {
   screen?.abort();
   screen = new AbortController();
   const signal = screen.signal;
-  const [, route, code] = location.pathname.split("/");
+  let [, route, code] = location.pathname.split("/");
   const { user, games } = state;
-  document.documentElement.dataset.theme = user?.settings.theme || "light";
+  if (!user && route && !["login", "register"].includes(route)) {
+    requested = location.pathname;
+    history.replaceState(null, "", "/login");
+    route = "login";
+    code = null;
+  } else if (
+    user &&
+    (["login", "register"].includes(route) ||
+      (route === "admin" && !user.admin))
+  ) {
+    history.replaceState(null, "", "/");
+    route = "";
+    code = null;
+  }
+  if (!route) requested = null;
+  const theme = user?.settings.theme || "system";
+  const dark =
+    theme === "dark" ||
+    (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.querySelector("meta[name=theme-color]").content = dark
+    ? "#121A3A"
+    : "#B2F2D8";
   nav(user, route);
   window.scrollTo(0, 0);
   main.focus({ preventScroll: true });
@@ -111,7 +133,8 @@ async function render() {
   };
   try {
     if (!route) {
-      home(state);
+      if (user) home(state);
+      else welcome(games);
       remind();
     } else if (route === "games" && !code) catalog(state);
     else if (route === "games" && games.some((g) => g.code === code)) {
@@ -121,15 +144,8 @@ async function render() {
         .querySelector("#start")
         .addEventListener("click", () => (playing = true));
     } else if (route === "help") help();
-    else if (
-      ["login", "register"].includes(route) ||
-      (Object.hasOwn(pages, route) && !user)
-    ) {
-      if (user) profile(go);
-      else {
-        if (Object.hasOwn(pages, route)) requested = location.pathname;
-        auth(route === "register", signedIn);
-      }
+    else if (["login", "register"].includes(route)) {
+      auth(route === "register", signedIn);
     } else if (Object.hasOwn(pages, route)) {
       main.innerHTML = '<p role="status">Загружаем данные…</p>';
       await pages[route]();
@@ -188,15 +204,28 @@ async function reconnect() {
     render();
 }
 window.addEventListener("online", reconnect);
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !state?.user) return;
+  const uid = state.user.id;
+  await refresh();
+  if (state.user?.id !== uid) render();
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) reconnect();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (!playing && (!state?.user || state.user.settings.theme === "system"))
+    render();
+});
 window.addEventListener("offline", () => {
   document.querySelector("#network").textContent =
-    "Нет интернета. Игры доступны офлайн.";
+    "Нет соединения с интернетом.";
 });
 setInterval(() => {
   if (
-    navigator.onLine &&
     !document.hidden &&
-    document.querySelector("#network").textContent
+    ((state?.user && Date.parse(state.user.expires) <= Date.now()) ||
+      (navigator.onLine && document.querySelector("#network").textContent))
   )
     reconnect();
 }, 5000);

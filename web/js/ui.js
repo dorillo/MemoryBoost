@@ -11,7 +11,7 @@ export const esc = (value) =>
   );
 export const categories = {
   memory: "Память",
-  math: "Внимание",
+  attention: "Внимание",
   logic: "Логика",
 };
 export const art = (game) => `<img alt="" src="/art/${game.code}.svg">`;
@@ -25,6 +25,12 @@ export function toast(text) {
   timer = setTimeout(() => (box.textContent = ""), 4500);
 }
 export function nav(user, route) {
+  if (!user) {
+    document.querySelector("header").innerHTML =
+      `<div class="wrap public"><a class="brand" href="/"><img src="/art/mark.svg" width="44" height="44" alt="">MemoryBoost</a>
+    ${route ? "" : '<div class="row"><a class="secondary" href="/login">Войти</a><a class="primary" href="/register">Регистрация</a></div>'}</div>`;
+    return;
+  }
   document.querySelector("header").innerHTML =
     `<div class="wrap"><a class="brand" href="/"><img src="/art/mark.svg" width="44" height="44" alt="">MemoryBoost</a>
  <nav aria-label="Разделы">${[
@@ -38,5 +44,5 @@ export function nav(user, route) {
        `<a href="/${href}" ${route === href ? 'aria-current="page"' : ""}>${icon(i, 22)}${title}</a>`,
    )
    .join("")}</nav>
- <a class="account" href="/${user ? "profile" : "login"}">${icon("user-round")}<span>${user ? esc(user.name) : "Войти"}</span></a></div>`;
+ <a class="account" href="/profile">${icon("user-round")}<span>${esc(user.name)}</span></a></div>`;
 }

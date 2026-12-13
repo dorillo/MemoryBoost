@@ -44,3 +44,10 @@ async def protection(request: Request, call_next):
 def health(conn: auth.Connection):
     conn.execute("SELECT 1 FROM games LIMIT 1")
     return {"ok": True}
+
+
+@app.get("/api/access", status_code=204)
+def access(request: Request, user: auth.User):
+    # Nginx передаёт исходный адрес при прямом открытии закрытой страницы.
+    if request.headers.get("x-page", "").startswith("/admin"):
+        auth.administrator(user)

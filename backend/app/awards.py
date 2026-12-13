@@ -35,7 +35,7 @@ def metrics(history):
     return counts
 
 
-def badges(conn, uid, *, update=False):
+def badges(conn, uid, *, update=False, preserve=False):
     rows = conn.execute(
         """SELECT code, difficulty_level AS level,attempts,errors_count AS errors,
         (started_at AT TIME ZONE 'Europe/Moscow')::date AS day
@@ -60,7 +60,7 @@ def badges(conn, uid, *, update=False):
                 "INSERT INTO user_achievements(user_id,achievement_id) VALUES(%s,%s) ON CONFLICT DO NOTHING",
                 (uid, item["id"]),
             )
-        elif counts[key] < target and item["awarded"]:
+        elif not preserve and counts[key] < target and item["awarded"]:
             conn.execute(
                 "DELETE FROM user_achievements WHERE user_id=%s AND achievement_id=%s",
                 (uid, item["id"]),

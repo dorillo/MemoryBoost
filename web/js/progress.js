@@ -1,4 +1,5 @@
 import { main, icon, esc, toast, date, art } from "./ui.js";
+import { calendar } from "./calendar.js";
 import { api, refresh, state } from "./store.js";
 
 const accuracy = (r) =>
@@ -9,7 +10,7 @@ const points = (r) => accuracy(r) * r.level;
 function metrics(items) {
   return `<dl class="metrics">${items.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
 }
-export function summary(game, row, guest = false) {
+export function summary(game, row) {
   const next = state.games.find((g) => g.code === game.code)?.level;
   const waiting = state.queue.some((r) => r.id === row.id);
   const old = state.history.find(
@@ -24,20 +25,8 @@ export function summary(game, row, guest = false) {
    ["Очки", points(row)],
  ])}
  ${old ? `<p>В прошлый раз — ${accuracy(old)}% верных ответов, в среднем ${secondsText(old)}.</p>` : ""}
- ${guest ? '<a class="text" href="/login">Войти и сохранить результат</a>' : `<p role="status">${waiting ? "Сохранено на устройстве. Отправим при подключении." : "Результат сохранён." + (next ? " Следующий уровень — " + next + "." : "")}</p>`}
- <div class="row"><a class="primary" href="/games/${game.code}">${icon("rotate-ccw")}Сыграть ещё</a><a class="text" href="/${guest ? "games" : "stats"}">${guest ? "Все игры" : "Прогресс"}${icon("chevron-right")}</a></div></section>`;
-}
-export function awards() {
-  const icons = {
-    start: "award",
-    exact: "target",
-    variety: "compass",
-    ten: "medal",
-    top: "trophy",
-    regular: "calendar-days",
-  };
-  main.innerHTML = `<h1>Награды</h1><p class="muted">Получено ${state.badges.filter((b) => b.awarded).length} из ${state.badges.length}</p>
- <div class="awards">${state.badges.map((b) => `<article class="row ${b.awarded ? "earned" : ""}">${icon(icons[b.code], 40)}<div><h3>${esc(b.title)}</h3><p>${esc(b.description)}</p><span class="muted">${b.awarded ? icon("check", 18) + " Получено " + date(b.awarded, { dateStyle: "long" }) : "Пока не получено"}</span></div></article>`).join("")}</div>`;
+ <p role="status">${waiting ? "Сохранено на устройстве. Отправим при подключении." : "Результат сохранён." + (next ? " Следующий уровень — " + next + "." : "")}</p>
+ <div class="row"><a class="primary" href="/games/${game.code}">${icon("rotate-ccw")}Сыграть ещё</a><a class="secondary" href="/stats">Прогресс${icon("chevron-right")}</a></div></section>`;
 }
 function graph(title, values, unit) {
   const max = unit === "%" ? 100 : Math.max(0.01, ...values);
@@ -78,9 +67,10 @@ export function stats(selected = "all") {
  <div class="charts">${graph("Точность", recent.map(accuracy), "%")}${graph("Время ответа", recent.map(seconds), " с")}</div>`
      : ""
  }
+ <div id="calendar"></div>
  <h2 class="section">История</h2>
  <div id="history"></div>`
-     : '<p>Здесь появятся результаты завершённых тренировок.</p><a class="text" href="/games">Выбрать игру</a>'
+     : '<p>Здесь появятся результаты завершённых тренировок.</p><a class="primary" href="/games">Выбрать игру</a>'
  }`;
   main.querySelector("select").onchange = (e) => stats(e.target.value);
   let shown = 0;
@@ -119,5 +109,8 @@ export function stats(selected = "all") {
         }),
     );
   }
-  if (rows.length) more();
+  if (rows.length) {
+    calendar(main.querySelector("#calendar"), rows);
+    more();
+  }
 }

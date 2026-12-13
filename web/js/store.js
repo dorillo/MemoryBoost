@@ -68,7 +68,11 @@ if (channel) channel.onmessage = () => location.reload();
 
 function network(offline) {
   document.querySelector("#network").textContent = [
-    offline ? "Нет связи с сервером. Игры доступны офлайн." : "",
+    offline
+      ? state?.user
+        ? "Нет связи. Можно играть без интернета."
+        : "Для входа нужен интернет."
+      : "",
     state?.queue.length ? "Ожидают отправки: " + state.queue.length : "",
   ]
     .filter(Boolean)
@@ -85,13 +89,15 @@ async function guest() {
 }
 async function apply(data) {
   const uid = data.user?.id;
-  if (!(await get("logout"))) {
-    await put("snapshot", data);
-    await put(
-      "games",
-      data.games.map((g) => ({ ...g, level: 1 })),
-    );
+  if (await get("logout")) {
+    state = await guest();
+    return;
   }
+  await put("snapshot", data);
+  await put(
+    "games",
+    data.games.map((g) => ({ ...g, level: 1 })),
+  );
   state = { ...data, queue: await pending(uid) };
   network(false);
 }
@@ -100,6 +106,19 @@ async function revoke() {
     await api("logout", "POST");
     await remove("logout");
   }
+}
+export async function deleteAccount(password) {
+  await syncing;
+  const uid = state.user.id;
+  await api("account", "DELETE", { password, confirm: true });
+  await readwrite((s) => {
+    s.delete("snapshot");
+    s.delete(IDBKeyRange.bound("queue:" + uid + ":", "queue:" + uid + ":~"));
+  });
+  localStorage.removeItem("remind:" + uid);
+  state = await guest();
+  channel?.postMessage("deleted");
+  network(false);
 }
 export async function signout() {
   await syncing;
@@ -119,12 +138,15 @@ export async function signout() {
 export async function identify(path, data) {
   await syncing;
   await revoke();
-  await api(path, "POST", data);
+  const login = await api(path, "POST", data);
   await refresh();
+  if (state.user?.id !== login.id)
+    throw new Error("Не удалось загрузить профиль. Попробуйте ещё раз.");
   channel?.postMessage("login");
 }
 const key = (row) => "queue:" + row.owner + ":" + row.id;
 export async function save(row) {
+  if (row.owner !== state.user?.id) throw new Error("Войдите в свой аккаунт.");
   await put(key(row), row);
   await syncing;
   await refresh();
@@ -132,7 +154,7 @@ export async function save(row) {
 async function sync() {
   try {
     await revoke();
-    let data = await api("state");
+    let data = await api("bootstrap");
     const queue = await pending(data.user?.id);
     for (const row of queue) {
       try {
@@ -143,7 +165,20 @@ async function sync() {
         if (!navigator.onLine) break;
       }
     }
-    if (queue.length) data = await api("state");
+    if (queue.length) {
+      const previous = new Set(
+        data.badges.filter((b) => b.awarded).map((b) => b.code),
+      );
+      data = await api("bootstrap");
+      const unlocked = data.badges.filter(
+        (b) => b.awarded && !previous.has(b.code),
+      );
+      if (unlocked.length)
+        toast(
+          (unlocked.length === 1 ? "Новая награда — " : "Новые награды — ") +
+            unlocked.map((b) => b.title).join(", "),
+        );
+    }
     await apply(data);
   } catch (err) {
     const cached = await get("snapshot");

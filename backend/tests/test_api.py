@@ -250,3 +250,14 @@ def test_awards_and_levels(accounts):
     assert [
         b["code"] for b in final["badges"] if not b["awarded"] or b["current"] != b["target"]
     ] == []
+
+
+def test_page_access(accounts):
+    a, _, _ = accounts()
+    assert a.get("access").status_code == 204
+    assert a.get("access", headers={"X-Page": "/admin"}).status_code == 403
+    a.post("logout")
+    assert a.get("access").status_code == 401
+    assert a.get("admin").status_code == 401
+    assert "level" not in a.get("bootstrap").json()["games"][0]
+    assert a.post("sessions", json={}).status_code == 401

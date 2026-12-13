@@ -31,7 +31,7 @@ def migrate():
                     from .awards import badges
 
                     for row in conn.execute("SELECT id FROM users").fetchall():
-                        badges(conn, row["id"], update=True)
+                        badges(conn, row["id"], update=True, preserve=True)
                 print("Применена миграция", path.name)
 
 

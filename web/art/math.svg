@@ -1,15 +1,15 @@
 <svg viewBox="0 0 700 360" xmlns="http://www.w3.org/2000/svg">
 <circle cx="397" cy="158" r="127" fill="#ffda85"/>
 <path fill="#fffdf3" d="M66 138q26-13 52-13 27-44 82-13 41-4 72 26m181-51q26-13 48-9 49-46 88-10 33-4 66 19"/>
-<path d="M30 328L246 169 339 223 531 133 700 167V360H30" fill="#87c5be"/>
-<path d="M74 329L271 205 379 254 700 177V360H74" fill="#398986"/>
-<path fill="#58b4b1" d="M0 360Q167 247 278 255H700V360"/>
-<path fill="#114c55" d="M230 246h296l-43 41H276Z"/>
-<path stroke="#114c55" stroke-width="8" d="M387 44V252"/>
+<path d="M30 328L246 169 339 223 531 133 700 167V360H30" fill="#a3c8e6"/>
+<path d="M74 329L271 205 379 254 700 177V360H74" fill="#4c72a4"/>
+<path fill="#90dfd8" d="M0 360Q167 247 278 255H700V360"/>
+<path fill="#121a3a" d="M230 246h296l-43 41H276Z"/>
+<path stroke="#121a3a" stroke-width="8" d="M387 44V252"/>
 <path fill="#fffaf0" d="M374 55Q320 151 228 229H374Z"/>
 <path fill="#ed6737" d="M399 60Q499 146 515 230H399Z"/>
 <path fill="#ffb562" d="M399 54L399 23l73 14Z"/>
-<path fill="#187679" d="M57 360q118-105 244-72t245-9q96-34 154-6v87"/>
+<path fill="#354e88" d="M57 360q118-105 244-72t245-9q96-34 154-6v87"/>
 <path fill="none" stroke="#fffaf0" stroke-linecap="round" stroke-width="7" d="M158 325l79-16m69 13 83 11m72-24 47-8m80-25h72"/>
-<path fill="none" stroke="#164849" stroke-linecap="round" stroke-width="5" d="M210 78q14 1 19 13 6-16 20-21m14 29q11 0 16 9 2-9 15-13"/>
+<path fill="none" stroke="#162445" stroke-linecap="round" stroke-width="5" d="M210 78q14 1 19 13 6-16 20-21m14 29q11 0 16 9 2-9 15-13"/>
 </svg>
