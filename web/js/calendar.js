@@ -27,7 +27,7 @@ export function calendar(root, rows) {
     ${Array.from({ length: days }, (_, i) => {
       const d = new Date(y, m, i + 1),
         count = groups.get(d.toDateString())?.length || 0;
-      return `<button data-day="${i + 1}" aria-pressed="${chosen.getDate() === i + 1}" ${d > now ? "disabled" : ""}>${i + 1}<span class="sr">${date(d, { month: "long" })}, тренировок</span>${count ? `<small>${count}</small>` : '<span class="sr">0</span>'}</button>`;
+      return `<button data-day="${i + 1}" aria-pressed="${chosen.getDate() === i + 1}" ${d > now ? "disabled" : ""}>${i + 1}<span class="sr">${date(d).replace(/^\d+ /, "")}, тренировок</span>${count ? `<small>${count}</small>` : '<span class="sr">0</span>'}</button>`;
     }).join("")}</div></div>
     <div aria-live="polite"><h3>${date(chosen, { day: "numeric", month: "long", year: "numeric" })}</h3>
     <p>${selected.length ? "Тренировок — " + selected.length : "В этот день тренировок не было."}</p>
