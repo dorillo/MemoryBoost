@@ -3,7 +3,8 @@ const { AxeBuilder } = require("@axe-core/playwright");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { mkdirSync } = require("node:fs");
-const url = process.env.MB_URL || "http://127.0.0.1:8138";
+const { url, codes, account, play } = require("./play.cjs");
+const { execFileSync } = require("node:child_process");
 const folder = process.env.SHOTS;
 const errors = [];
 async function inspect(page, width, name) {
@@ -33,7 +34,7 @@ async function inspect(page, width, name) {
       animations: "disabled",
     });
   }
-  if (width === 390 || width === 1366) {
+  if ((width === 390 || width === 1366) && !process.env.SKIP_AXE) {
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
@@ -61,42 +62,111 @@ async function run() {
     });
     const login = "look" + randomUUID().slice(0, 12),
       password = randomUUID();
-    await p.goto(url + "/register");
-    await p.fill("[name=name]", "Ирина");
-    await p.fill("[name=login]", login);
-    await p.fill("[name=password]", password);
-    await p.click("form button");
-    await p.waitForSelector(".feature");
-    for (const [width, height] of [
+    const sizes = [
       [360, 800],
       [390, 844],
       [768, 1024],
       [1366, 768],
       [1920, 1080],
-    ]) {
-      await p.setViewportSize({ width, height });
-      for (const route of [
-        "",
-        "games",
-        "games/memory",
-        "games/math",
-        "games/logic",
-        "profile",
-        "settings",
-        "help",
-        "stats",
-        "awards",
-      ]) {
-        await p.goto(url + "/" + route);
-        await p.waitForSelector("nav");
-        const name = route.split("/").pop() || "home";
-        await inspect(p, width, name);
-        if (route.startsWith("games/")) {
-          await p.click("#start");
-          await inspect(p, width, name + "-play");
+    ];
+    const themes = ["light", "dark"];
+    const visit = async (route, ready, theme, width, name) => {
+      await p.goto(url + "/" + route);
+      await p.waitForSelector(ready);
+      await inspect(p, width, theme + "-" + name);
+    };
+    for (const theme of themes) {
+      await p.emulateMedia({ colorScheme: theme });
+      for (const [width, height] of sizes) {
+        await p.setViewportSize({ width, height });
+        for (const path of ["", "login", "register"]) {
+          await visit(
+            path,
+            path ? ".auth" : ".welcome",
+            theme,
+            width,
+            path || "public",
+          );
+          if (path) {
+            const buttons = await p
+              .locator(".auth .primary")
+              .evaluateAll((els) =>
+                els.map((e) => {
+                  const s = getComputedStyle(e);
+                  return [
+                    s.width,
+                    s.height,
+                    s.fontWeight,
+                    s.borderRadius,
+                    s.backgroundColor,
+                    s.padding,
+                  ];
+                }),
+              );
+            assert.deepEqual(buttons[0], buttons[1]);
+          }
         }
       }
-      console.log("Размер", width, height);
+    }
+    await account(p, true, login, password);
+    const admin =
+      process.env.MB_TEST === "1" &&
+      ["127.0.0.1", "localhost"].includes(new URL(url).hostname);
+    if (admin)
+      execFileSync(
+        "python",
+        [
+          "-c",
+          `
+from app.db import connect
+import sys
+with connect() as db:
+ db.execute("update users set admin=true where login=%s",(sys.argv[1],))
+`,
+          login,
+        ],
+        { cwd: "backend" },
+      );
+    for (const code of codes) await play(p, code);
+    for (const theme of themes) {
+      await p.goto(url + "/settings");
+      await p.selectOption("select", theme);
+      await p.click("form button");
+      await p.waitForSelector("#logout");
+      for (const [width, height] of sizes) {
+        await p.setViewportSize({ width, height });
+        for (const route of [
+          "",
+          "games",
+          ...codes.map((c) => "games/" + c),
+          "profile",
+          "settings",
+          "help",
+          "stats",
+          "awards",
+          ...(admin ? ["admin"] : []),
+        ]) {
+          const name = route.split("/").pop() || "home";
+          await visit(
+            route,
+            route === "admin" ? "summary" : "nav",
+            theme,
+            width,
+            name,
+          );
+          if (route.startsWith("games/")) {
+            await p.click("#start");
+            if (name === "sequence") await p.waitForSelector(".flash");
+            if (name === "math") await p.click(".chain button");
+            await inspect(p, width, theme + "-" + name + "-play");
+          }
+          if (route === "stats") {
+            await p.locator("#calendar").scrollIntoViewIfNeeded();
+            await inspect(p, width, theme + "-calendar");
+          }
+        }
+        console.log(theme, width, height);
+      }
     }
     console.log(JSON.stringify(errors, null, 1));
     assert.deepEqual(errors, []);
