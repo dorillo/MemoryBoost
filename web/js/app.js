@@ -5,6 +5,32 @@ import { refresh, save, state } from "./store.js";
 import { auth, profile, settings, help, admin } from "./account.js";
 import { stats, summary, awards } from "./progress.js";
 
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker
+    .register("/sw.js", { updateViaCache: "none" })
+    .then((registration) => {
+      const inform = () =>
+        toast(
+          "Обновление готово. Закройте вкладки приложения и откройте его снова.",
+        );
+      if (registration.waiting) inform();
+      registration.addEventListener("updatefound", () => {
+        const installing = registration.installing;
+        installing?.addEventListener("statechange", () => {
+          if (
+            installing.state === "installed" &&
+            navigator.serviceWorker.controller
+          )
+            inform();
+        });
+      });
+    })
+    .catch(() =>
+      toast(
+        "Не удалось подготовить офлайн-режим. Обновите страницу при устойчивой связи.",
+      ),
+    );
+}
 let screen,
   guestResult,
   requested,
@@ -103,6 +129,15 @@ async function render() {
     } else
       main.innerHTML =
         '<h1>Страница недоступна</h1><a class="text" href="/">На главную</a>';
+    const meta = document.querySelector("meta[name=description]");
+    if (code && route === "games")
+      meta.content =
+        games.find((g) => g.code === code)?.description || "Игры MemoryBoost";
+    else
+      meta.content =
+        route === "games"
+          ? "Каталог упражнений на память, внимание и логику."
+          : "Тренажёр памяти. Ищите пары, считайте в уме и решайте логические задачи.";
     document.title =
       (main.querySelector("h1")?.textContent && route
         ? main.querySelector("h1").textContent

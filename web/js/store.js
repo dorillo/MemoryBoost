@@ -32,6 +32,8 @@ async function pending(owner) {
   );
 }
 export async function api(path, method = "GET", body) {
+  if (!navigator.onLine)
+    throw new Error("Нет интернета. Повторите при подключении.");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
@@ -124,6 +126,7 @@ export async function identify(path, data) {
 const key = (row) => "queue:" + row.owner + ":" + row.id;
 export async function save(row) {
   await put(key(row), row);
+  await syncing;
   await refresh();
 }
 async function sync() {
