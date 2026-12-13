@@ -24,10 +24,15 @@ async function run() {
     });
     const login = "qa" + randomUUID().slice(0, 16),
       password = randomUUID();
+    const theme = () => p.getAttribute("html", "data-theme");
+    await p.emulateMedia({ colorScheme: "dark" });
     await p.goto(url);
     await p.waitForSelector(".welcome");
     await images(p);
     assert.equal(await p.locator(".sample").count(), 8);
+    assert.equal(await theme(), "dark");
+    await p.emulateMedia({ colorScheme: "light" });
+    await p.waitForSelector('html[data-theme="light"]');
     for (const path of [
       "games",
       "games/sequence",
@@ -51,6 +56,9 @@ async function run() {
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await shot(p, "home");
+    await p.click('nav [href="/stats"]');
+    await p.waitForSelector("main select");
+    assert.equal(await p.locator('main [href="/games"]').count(), 0);
     await p.click('nav [href="/games"]');
     await shot(p, "catalog");
     await p.click("[data-filter=attention]");
@@ -85,10 +93,17 @@ async function run() {
     await p.click("form button");
     await p.waitForSelector("#logout");
     await shot(p, "dark");
+    assert.equal(await theme(), "dark");
     await p.click("#logout");
     await p.waitForSelector('[href="/login"]');
     await images(p);
+    assert.equal(await theme(), "dark");
+    await p.reload();
+    await p.waitForSelector(".welcome");
+    await images(p);
+    assert.equal(await theme(), "dark");
     await account(p, false, login, password);
+    assert.equal(await theme(), "dark");
     assert.match(await p.innerText("h1"), /Ира/);
     await p.goto(url + "/stats");
     await p.waitForSelector(".history-row");
@@ -134,6 +149,7 @@ async function run() {
         () => !document.querySelector("#network").textContent,
       );
       await account(p, true, "alt" + randomUUID().slice(0, 12), randomUUID());
+      assert.equal(await theme(), "light");
       await p.click('nav [href="/stats"]');
       await p.waitForSelector("select");
       assert.equal(await p.locator(".history-row").count(), 0);
@@ -142,6 +158,7 @@ async function run() {
       await p.waitForSelector('[href="/login"]');
       await images(p);
       await account(p, false, login, password);
+      assert.equal(await theme(), "dark");
       await p.click('nav [href="/stats"]');
       await p.waitForSelector(".history-row");
       assert.equal(await p.locator(".history-row").count(), 16);
@@ -166,6 +183,7 @@ async function run() {
       p.once("dialog", (d) => d.accept());
       await p.click("#delete button");
       await p.waitForSelector(".welcome");
+      assert.equal(await theme(), "light");
       await images(p);
       await context.setOffline(true);
       await p.goto(url + "/stats");

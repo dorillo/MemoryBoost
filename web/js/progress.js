@@ -70,7 +70,7 @@ export function stats(selected = "all") {
  <div id="calendar"></div>
  <h2 class="section">История</h2>
  <div id="history"></div>`
-     : '<p>Здесь появятся результаты завершённых тренировок.</p><a class="primary" href="/games">Выбрать игру</a>'
+     : "<p>Здесь появятся результаты завершённых тренировок.</p>"
  }`;
   main.querySelector("select").onchange = (e) => stats(e.target.value);
   let shown = 0;

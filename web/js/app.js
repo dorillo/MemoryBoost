@@ -112,14 +112,6 @@ async function render() {
     code = null;
   }
   if (!route) requested = null;
-  const theme = user?.settings.theme || "system";
-  const dark =
-    theme === "dark" ||
-    (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector("meta[name=theme-color]").content = dark
-    ? "#121A3A"
-    : "#B2F2D8";
   nav(user, route);
   window.scrollTo(0, 0);
   main.focus({ preventScroll: true });
@@ -212,10 +204,6 @@ document.addEventListener("visibilitychange", async () => {
 });
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) reconnect();
-});
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  if (!playing && (!state?.user || state.user.settings.theme === "system"))
-    render();
 });
 window.addEventListener("offline", () => {
   document.querySelector("#network").textContent =

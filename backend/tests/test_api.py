@@ -43,6 +43,7 @@ def accounts():
 
 def test_account(accounts):
     a, uid, data = accounts()
+    assert a.get("state").json()["user"]["settings"]["theme"] == "system"
     assert a.post("register", json=data).status_code == 409
     assert a.get("admin").status_code == 403
     assert a.post("logout").is_success

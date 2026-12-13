@@ -1,3 +1,4 @@
+import { setTheme } from "./theme.js";
 import { toast } from "./ui.js";
 
 const opened = new Promise((resolve, reject) => {
@@ -115,6 +116,7 @@ export async function deleteAccount(password) {
     s.delete("snapshot");
     s.delete(IDBKeyRange.bound("queue:" + uid + ":", "queue:" + uid + ":~"));
   });
+  setTheme(null);
   localStorage.removeItem("remind:" + uid);
   state = await guest();
   channel?.postMessage("deleted");
@@ -191,6 +193,11 @@ async function sync() {
   }
 }
 export function refresh() {
-  if (!syncing) syncing = sync().finally(() => (syncing = null));
+  if (!syncing)
+    syncing = sync()
+      .then(() => {
+        if (state.user) setTheme(state.user.settings.theme);
+      })
+      .finally(() => (syncing = null));
   return syncing;
 }
