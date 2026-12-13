@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 from .db import db
 
 router = APIRouter()
-Connection = Annotated[object, Depends(db)]
+# Запись должна стать видимой до отправки ответа и следующего запроса состояния.
+Connection = Annotated[object, Depends(db, scope="function")]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=48)]
 secure = os.environ["ORIGIN"].startswith("https://")
 cookie = "__Host-mb" if secure else "mb"

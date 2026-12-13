@@ -261,3 +261,28 @@ def test_page_access(accounts):
     assert a.get("admin").status_code == 401
     assert "level" not in a.get("bootstrap").json()["games"][0]
     assert a.post("sessions", json={}).status_code == 401
+
+
+def test_read_after_write(accounts):
+    a, uid, _ = accounts()
+    now = datetime.now(timezone.utc)
+    for i in range(25):
+        moment = (now - timedelta(seconds=25 - i)).isoformat()
+        key = str(uuid.uuid4())
+        row = dict(
+            id=key,
+            owner=uid,
+            code="math",
+            level=min(10, i + 1),
+            started=moment,
+            finished=moment,
+            attempts=5,
+            errors=0,
+            elapsed=5000,
+        )
+        assert a.post("sessions", json=row).json()["created"]
+        current = a.get("bootstrap").json()
+        assert current["history"][0]["id"] == key
+        assert next(g["level"] for g in current["games"] if g["code"] == "math") == min(
+            10, i + 2
+        )
