@@ -1,8 +1,20 @@
 import { main, icon, esc, art } from "./ui.js";
 import { memory } from "./games/memory.js";
-const games = { memory };
+import { math } from "./games/math.js";
+import { logic } from "./games/logic.js";
+const games = { memory, math, logic };
 function rules({ code, level }) {
   return {
+    math: [
+      "Решите пять цепочек. Сначала запомните число.",
+      "Нажимайте «Дальше» или смахивайте влево. Выполняйте действия в порядке показа.",
+      "Выберите ответ. После каждого решения можно проверить ход вычислений.",
+    ],
+    logic: [
+      "Вас ждут пять историй. Читайте условия в своём темпе.",
+      "В задачах на порядок каждое место занимает только один предмет.",
+      "Выберите один ответ и проверьте объяснение.",
+    ],
     memory: [
       `На поле будет ${(level + 2) * 2} карточек. У каждого рисунка есть пара.`,
       "Запомните рисунки и нажмите «Я запомнил».",
@@ -23,6 +35,8 @@ function run(g, save, signal) {
   main.innerHTML = `<div class="arena"><div class="heading"><h2>${esc(g.title)}</h2><a class="text" href="/games">${icon("x")}Выйти</a></div>
  <canvas width="840" height="8" aria-hidden="true"></canvas>
  <div class="row message" role="status"></div><div id="field"></div></div>`;
+  window.scrollTo(0, 0);
+  main.focus();
   const canvas = main.querySelector("canvas"),
     message = main.querySelector(".message");
   const pen = canvas.getContext("2d");

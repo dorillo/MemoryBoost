@@ -172,3 +172,70 @@
     max-width: calc(var(--n) * min(144px, 17vh));
   }
 }
+.task,
+.chain {
+  max-width: 680px;
+  margin: 0 auto;
+}
+.task h3 {
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+.choices {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0;
+}
+.choices button {
+  padding: 14px 18px;
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 550;
+}
+.choices button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.choices button:disabled {
+  opacity: 0.75;
+}
+.choices .right:disabled,
+.choices .wrong:disabled {
+  opacity: 1;
+  color: var(--accent);
+  border-color: currentColor;
+}
+.choices .wrong:disabled {
+  color: var(--danger);
+}
+.chain {
+  text-align: center;
+  background: var(--soft);
+  border-radius: 18px;
+  padding: 32px 12px;
+  touch-action: pan-y;
+}
+.chain strong {
+  display: block;
+  font-size: clamp(54px, 9vw, 88px);
+  line-height: 1.9;
+}
+.chain .primary {
+  margin: 12px auto;
+}
+.numbers {
+  grid-template-columns: 1fr 1fr;
+}
+.numbers button {
+  font-size: 26px;
+  justify-content: center;
+  gap: 10px;
+}
+.next {
+  margin-top: 20px;
+}
