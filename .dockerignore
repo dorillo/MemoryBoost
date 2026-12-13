@@ -1,0 +1,7 @@
+*
+!web/
+!web/**
+!ops/
+!ops/**
+web/sw.js
+**/.DS_Store

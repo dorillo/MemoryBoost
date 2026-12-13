@@ -189,7 +189,7 @@ setInterval(() => {
     document.querySelector("#network").textContent
   )
     reconnect();
-}, 30000);
+}, 5000);
 try {
   await refresh();
   await render();
