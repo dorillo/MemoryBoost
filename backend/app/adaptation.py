@@ -65,4 +65,5 @@ def next_level(code, current, history):
 
 
 def score(attempts, errors, level):
-    return round(100 * (attempts - errors) / attempts) * level
+    # Как Math.round в браузере, в том числе для 62,5 процента.
+    return ((200 * (attempts - errors) + attempts) // (2 * attempts)) * level

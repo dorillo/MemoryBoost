@@ -25,3 +25,8 @@ def test_weight():
     assert next_level("math", 2, [row(2, 4), row(2, 4)]) == 1
     assert score(5, 1, 3) == 240
     assert score(5, 5, 10) == 0
+
+
+def test_rounding_matches_browser():
+    assert score(8, 3, 3) == 189
+    assert score(8, 7, 1) == 13
