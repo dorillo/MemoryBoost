@@ -38,3 +38,53 @@ for (let level = 1; level <= 10; level++) {
 console.log(
   "Проверено 2000 цепочек и 2000 логических задач на 10 уровнях, структура 40 историй.",
 );
+const { table, islands, sequenceTask, oddTasks, words } =
+  await import("../web/js/games/patterns.js");
+for (let level = 1; level <= 10; level++) {
+  for (let trial = 0; trial < 100; trial++) {
+    const { numbers, cols } = table(level);
+    assert.equal(
+      numbers.length,
+      [6, 9, 12, 16, 20, 24, 25, 30, 35, 36][level - 1],
+    );
+    assert.equal(numbers.length % cols, 0);
+    assert.deepEqual(
+      numbers.sort((a, b) => a - b),
+      numbers.map((_, i) => i + 1),
+    );
+    const { side, targets } = islands(level);
+    assert.equal(new Set(targets).size, level + 2);
+    assert.ok(targets.every((n) => n >= 0 && n < side ** 2));
+    for (let round = 0; round < 3; round++) {
+      const { cells, order } = sequenceTask(level, round);
+      assert.equal(order.length, level + 2 + round);
+      assert.ok(
+        order.every((n, i) => n >= 0 && n < cells && n !== order[i - 1]),
+      );
+    }
+    const odd = oddTasks(level);
+    assert.equal(odd.length, 5);
+    for (const { items, answer, pool } of odd) {
+      if (pool)
+        assert.deepEqual(
+          items.filter((t) => !pool.includes(t)),
+          [items[answer]],
+        );
+      else {
+        assert.equal(new Set(items.map(String)).size, 2);
+        assert.equal(
+          items.filter((t) => String(t) === String(items[answer])).length,
+          1,
+        );
+      }
+    }
+    const tasks = words(level);
+    assert.equal(tasks.length, 5 + level);
+    for (const { ink, word, options } of tasks) {
+      assert.notEqual(ink, word);
+      assert.ok(options.includes(word) && options.includes(ink));
+      assert.equal(new Set(options).size, options.length);
+    }
+  }
+}
+console.log("Проверены генераторы пяти игр на всех уровнях.");
