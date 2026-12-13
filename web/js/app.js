@@ -33,6 +33,7 @@ if ("serviceWorker" in navigator) {
 }
 let screen,
   guestResult,
+  currentResult,
   requested,
   playing = false;
 function go(path) {
@@ -58,7 +59,12 @@ async function completed(game, result, owner, signal) {
       return;
     }
   } else guestResult = { game, result };
-  if (!signal.aborted) summary(game, result, !owner);
+  if (!signal.aborted) {
+    if (owner) currentResult = { game, result };
+    summary(game, result, !owner);
+    window.scrollTo(0, 0);
+    main.focus({ preventScroll: true });
+  }
 }
 async function signedIn() {
   if (guestResult) {
@@ -85,6 +91,7 @@ function remind() {
   }
 }
 async function render() {
+  currentResult = null;
   screen?.abort();
   screen = new AbortController();
   const signal = screen.signal;
@@ -170,7 +177,10 @@ document.addEventListener("click", (e) => {
 window.addEventListener("popstate", () => render());
 async function reconnect() {
   const id = state?.user?.id;
+  const old = state?.queue.length;
   await refresh();
+  if (old && currentResult && id === state.user?.id && !state.queue.length)
+    summary(currentResult.game, currentResult.result);
   if (
     id !== state.user?.id ||
     (!playing && ["/stats", "/awards", "/"].includes(location.pathname))

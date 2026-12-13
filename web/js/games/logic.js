@@ -77,7 +77,10 @@ export function puzzle(level, scene = shuffle(scenes)[0]) {
       );
     for (let j = i + 1; j < n; j++) {
       const b = solution[j];
-      add(`«${a}» раньше, чем «${b}».`, (p) => p.indexOf(a) < p.indexOf(b));
+      add(
+        `«${a}» идёт раньше, чем «${b}».`,
+        (p) => p.indexOf(a) < p.indexOf(b),
+      );
       if (level >= 2 && j === i + 1)
         add(
           `Сразу после «${a}» идёт «${b}».`,
@@ -113,6 +116,12 @@ export function puzzle(level, scene = shuffle(scenes)[0]) {
       selected.push(clue);
     }
     if (possible.length === 1) break;
+  }
+  // Удаляем условия, которые стали лишними после добавления последующих.
+  for (let i = selected.length - 1; i >= 0; i--) {
+    const others = selected.filter((_, k) => k !== i);
+    if (candidates.filter((p) => others.every((c) => c.test(p))).length === 1)
+      selected.splice(i, 1);
   }
   const target =
     shuffle(solution.map((_, i) => i)).find(

@@ -140,7 +140,7 @@ async function sync() {
         await remove(key(row));
       } catch (err) {
         toast(err.message);
-        break;
+        if (!navigator.onLine) break;
       }
     }
     if (queue.length) data = await api("state");

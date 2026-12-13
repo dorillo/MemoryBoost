@@ -557,3 +557,48 @@ nav [aria-current]:after {
     flex-basis: 78px;
   }
 }
+@media (min-width: 961px) and (max-width: 1080px) {
+  nav {
+    gap: 12px;
+  }
+  .account span {
+    max-width: 80px;
+  }
+}
+@media (max-width: 359px) {
+  .account span {
+    max-width: 54px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 2px;
+  }
+  .wrap {
+    gap: 6px;
+  }
+}
+@media (max-width: 319px) {
+  .wrap {
+    flex-wrap: wrap;
+  }
+  .account {
+    min-height: 48px;
+  }
+  nav a {
+    font-size: 12px;
+  }
+  .board {
+    gap: 4px;
+  }
+  .board button {
+    min-width: 36px;
+  }
+}
+:root[data-theme="dark"] .brand img {
+  filter: brightness(1.9);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .brand img {
+    filter: brightness(1.9);
+  }
+}

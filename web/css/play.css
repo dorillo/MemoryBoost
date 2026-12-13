@@ -239,3 +239,41 @@
 .next {
   margin-top: 20px;
 }
+.chain canvas {
+  max-width: 320px;
+  width: 90%;
+  height: auto;
+  margin: 8px auto;
+  background: var(--soft);
+  color: var(--accent);
+}
+@media (max-width: 720px) {
+  .intro .thumb img {
+    right: 0;
+    transform: none;
+  }
+  .chain strong {
+    line-height: 1.55;
+  }
+}
+@media (any-hover: hover) {
+  .chain .muted {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  html {
+    scroll-padding-bottom: 90px;
+  }
+}
+@media (max-height: 700px) {
+  .arena .heading {
+    margin: 0;
+  }
+  .message {
+    margin: 8px 0;
+  }
+  .board {
+    gap: 6px;
+  }
+}

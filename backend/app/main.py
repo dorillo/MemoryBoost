@@ -28,6 +28,10 @@ async def protection(request: Request, call_next):
             return JSONResponse({"detail": "Обновите страницу и повторите действие."}, 403)
     try:
         response = await call_next(request)
+    except UnicodeError:
+        return JSONResponse({"detail": "Проверьте символы в тексте."}, 422)
+    except ValueError:
+        return JSONResponse({"detail": "Некорректное значение поля."}, 422)
     except Exception as exc:
         # Не записываем в журнал параметры SQL, запросы или персональные данные.
         logging.error("Ошибка обработки %s (%s)", request.method, type(exc).__name__)

@@ -6,7 +6,10 @@ const folder = process.env.SHOTS;
 const errors = [];
 async function shot(page, name) {
   if (!folder) return;
+  require("node:fs").mkdirSync(folder, { recursive: true });
+  await page.waitForSelector("nav");
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(170);
   await page.screenshot({
     path: folder + "/" + name + ".png",
     animations: "disabled",
@@ -22,6 +25,7 @@ async function account(p, register, login, password) {
 }
 async function play(p, game) {
   await p.goto(url + "/games/" + game);
+  await p.waitForSelector("#start");
   await shot(p, game + "-intro");
   await p.click("#start");
   if (game === "memory") {
@@ -155,6 +159,32 @@ async function run() {
       process.env.NO_OFFLINE ? 2 : 5,
     );
     console.log("Удаление");
+    if (!process.env.NO_OFFLINE) {
+      await context.setOffline(true);
+      await play(p, "memory");
+      await p.click(".account");
+      p.once("dialog", (d) => d.accept());
+      await p.click("#logout");
+      await p.waitForSelector('[href="/login"]');
+      await p.reload();
+      await p.waitForSelector('[href="/login"]');
+      await context.setOffline(false);
+      await p.waitForFunction(
+        () => !document.querySelector("#network").textContent,
+      );
+      await account(p, true, "alt" + randomUUID().slice(0, 12), randomUUID());
+      await p.click('nav [href="/stats"]');
+      await p.waitForSelector("select");
+      assert.equal(await p.locator(".history-row").count(), 0);
+      await p.click(".account");
+      await p.click("#logout");
+      await p.waitForSelector('[href="/login"]');
+      await account(p, false, login, password);
+      await p.click('nav [href="/stats"]');
+      await p.waitForSelector(".history-row");
+      assert.equal(await p.locator(".history-row").count(), 6);
+      console.log("Офлайн-выход, смена пользователя и восстановление очереди");
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

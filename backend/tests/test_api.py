@@ -14,6 +14,7 @@ from app.db import connect
 def accounts():
     if not os.getenv("MB_TEST"):
         pytest.skip("Не задан MB_TEST")
+    assert os.environ["ORIGIN"].split(":")[1] in ("//127.0.0.1", "//localhost")
     ids = []
 
     def create(admin=False):
@@ -25,6 +26,10 @@ def accounts():
         res = client.post("register", json=data)
         assert res.status_code == 201, res.text
         uid = res.json()["id"]
+        with connect() as db:
+            assert db.execute(
+                "SELECT id FROM users WHERE login=%s", (data["login"],)
+            ).fetchone() == {"id": uid}
         ids.append(uid)
         if admin:
             with connect() as db:
@@ -95,12 +100,37 @@ def test_sessions(accounts):
 def test_admin(accounts):
     a, _, _ = accounts()
     b, _, _ = accounts(True)
-    assert a.post("reports", json={"body": "Проверка сообщения"}).is_success
+    message = "Проверка " + uuid.uuid4().hex
+    assert a.post("reports", json={"body": message}).is_success
     state = b.get("admin").json()
-    key = str(state["reports"][0]["id"])
+    key = next(str(r["id"]) for r in state["reports"] if r["body"] == message)
     assert a.put("admin/reports/" + key).status_code == 403
     assert b.put("admin/reports/" + key).is_success
-    assert b.get("admin").json()["reports"][0]["closed"]
+    assert next(r["closed"] for r in b.get("admin").json()["reports"] if str(r["id"]) == key)
     game = state["games"][0]
     assert a.put("admin/games/memory", json=game).status_code == 403
     assert b.put("admin/games/memory", json=game).is_success
+
+
+def test_parallel_retry(accounts):
+    from concurrent.futures import ThreadPoolExecutor
+
+    a, uid, _ = accounts()
+    now = datetime.now(timezone.utc)
+    data = {
+        "id": str(uuid.uuid4()),
+        "owner": uid,
+        "code": "memory",
+        "level": 1,
+        "started": (now - timedelta(seconds=10)).isoformat(),
+        "finished": now.isoformat(),
+        "attempts": 3,
+        "errors": 0,
+        "elapsed": 10000,
+    }
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        results = list(
+            pool.map(lambda _: a.post("sessions", json=data).json()["created"], range(5))
+        )
+    assert results.count(True) == 1
+    assert len(a.get("state").json()["history"]) == 1

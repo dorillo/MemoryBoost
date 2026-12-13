@@ -1,8 +1,10 @@
 import { esc, icon } from "../ui.js";
+import { path } from "./canvas.js";
 export function quiz(ctx, tasks) {
   const { field } = ctx;
   let round = 0;
   function next() {
+    window.scrollTo(0, 0);
     const task = tasks[round];
     ctx.info(task.title || "Цепочка действий", round + 1, tasks.length);
     if (round === 0) ctx.start();
@@ -12,10 +14,11 @@ export function quiz(ctx, tasks) {
   }
   function sequence(task, done) {
     let step = 0;
-    field.innerHTML = `<div class="chain"><span></span><strong aria-live="polite"></strong>
+    field.innerHTML = `<div class="chain"><span></span><canvas width="640" height="72" aria-hidden="true"></canvas><strong aria-live="polite"></strong>
  <button class="primary">Дальше ${icon("arrow-right")}</button><p class="muted">Можно смахнуть влево</p></div>`;
     const button = field.querySelector("button");
     function render() {
+      path(field.querySelector("canvas"), task.steps.length, step);
       field.querySelector("span").textContent =
         step === 0
           ? "Начните с числа"
@@ -47,7 +50,8 @@ export function quiz(ctx, tasks) {
  <h3 tabindex="-1">${esc(t.question)}</h3>
  <div class="choices ${t.steps ? "numbers" : ""}">${t.choices.map((c) => `<button>${esc(c)}</button>`).join("")}</div>
  <div role="status"></div></section>`;
-    field.querySelector("h3").focus();
+    field.querySelector("h3").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
     const options = [...field.querySelectorAll("button")];
     for (const option of options)
       option.onclick = () => {
