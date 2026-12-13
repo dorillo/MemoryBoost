@@ -1,0 +1,174 @@
+.intro {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  gap: 6%;
+  align-items: center;
+  margin-top: 30px;
+}
+.intro h1 {
+  margin-top: 8px;
+}
+.intro .thumb {
+  height: 360px;
+}
+.intro ol {
+  padding-left: 26px;
+  margin-block: 24px;
+}
+.intro li {
+  padding-left: 8px;
+  margin-bottom: 14px;
+}
+.intro li::marker {
+  font-weight: 650;
+  color: var(--accent);
+}
+.arena {
+  max-width: 840px;
+  margin: auto;
+}
+.arena canvas {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+}
+.arena .heading {
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.message {
+  justify-content: space-between;
+  margin: 20px auto 28px;
+}
+.message strong {
+  white-space: nowrap;
+}
+.board {
+  display: grid;
+  gap: clamp(8px, 2vw, 16px);
+  max-width: calc(var(--n) * 144px);
+  grid-template-columns: repeat(var(--n), 1fr);
+  margin: 0 auto 24px;
+}
+.cols3 {
+  --n: 3;
+}
+.cols4 {
+  --n: 4;
+}
+.cols5 {
+  --n: 5;
+}
+.cols6 {
+  --n: 6;
+}
+.board button {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.12;
+  width: 100%;
+  border-radius: 14px;
+  background: #006e59;
+  color: white;
+  transition: background 0.16s;
+}
+.board img,
+.board svg {
+  width: 53%;
+  height: auto;
+}
+.board img {
+  filter: brightness(0) invert(1);
+  opacity: 0.85;
+}
+.board button:is(.preview, .open, .matched) {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line);
+  opacity: 1;
+}
+.board button.open {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+.board button.matched {
+  background: var(--soft);
+  color: var(--accent);
+}
+.matched:after {
+  content: "✓";
+  position: absolute;
+  align-self: start;
+  justify-self: end;
+  padding-right: 4px;
+}
+.board button:not([class=""]) img,
+.board button[class=""] svg {
+  display: none;
+}
+#field > .primary {
+  margin: 20px auto;
+}
+@media (max-width: 720px) {
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 10px;
+  }
+  .intro .thumb {
+    flex-basis: 172px;
+    width: 100%;
+  }
+  .intro .primary {
+    width: 100%;
+  }
+  .board button {
+    border-radius: 9px;
+    position: relative;
+  }
+  .cols6 {
+    --n: 4;
+  }
+  .message {
+    margin: 16px 0;
+  }
+  .arena .heading h2 {
+    max-width: 66%;
+  }
+}
+@media (max-width: 360px) {
+  .cols5 {
+    --n: 4;
+  }
+}
+.board button {
+  position: relative;
+}
+.board button[data-tint="0"] svg {
+  color: #c45325;
+}
+.board button[data-tint="1"] svg {
+  color: #187165;
+}
+.board button[data-tint="2"] svg {
+  color: #54519e;
+}
+.board button[data-tint="3"] svg {
+  color: #974468;
+}
+.board button[data-tint="4"] svg {
+  color: #206598;
+}
+.board button:is(.preview, .open) {
+  background: #fff;
+}
+.board button.matched svg {
+  color: inherit;
+}
+@media (min-width: 721px) {
+  .board {
+    max-width: calc(var(--n) * min(144px, 17vh));
+  }
+}
